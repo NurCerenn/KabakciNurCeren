@@ -1,0 +1,60 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{enumitem}
+\setlist{itemsep=1pt, topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+{\large \textbf{Final Project Plan: Peptide Activity Prediction}}\\
+\author{Nur Ceren Kabakci}
+\end{center}
+
+Hi Dr.Reuman,
+
+Here's my plan for the final project. I have a clear idea of the problem and the data, but I'm still working out the methods, so I'd appreciate your input.
+
+\section*{1. Main research question}
+
+I want to build a classifier that predicts whether a peptide is antimicrobial (or anticancer, I haven't decided yet) from its 
+amino acid sequence. The public databases only give sequences, so I plan to calculate physicochemical properties for each peptide 
+myself (things like length, net charge, hydrophobicity, and amino acid composition) and use them as extra features. 
+The question I'm interested in is whether these added features improve prediction compared to the sequence alone, and which of them matter most.
+
+\section*{2. Dataset}
+
+Peptide databases such as APD3, DBAASP, or DRAMP (antimicrobial) and CancerPPD (anticancer) list experimentally validated peptides. 
+I'd calculate the features with existing Python tools like Biopython, so the final table would have one row per peptide, 
+a label, and a set of numeric features. I expect somewhere between a few hundred and a few thousand peptides, 
+but I'll confirm the real numbers once I pick a database.
+
+Problems I know about so far:
+\begin{itemize}
+  \item Many entries are near-duplicates, so I will need to drop sequences based on sequence similarity treshold.
+  \item Anticancer datasets are probably much smaller than antimicrobial ones.
+  \item Sequences with nonstandard residues or missing labels would need to be removed.
+\end{itemize}
+
+\section*{3. ML methods}
+
+I'm not settled on this part yet. Since we've done CART and are now learning about neural networks, I'd like to compare a couple of approaches:
+\begin{itemize}
+  \item CART (and maybe random forests) on the calculated features, since those are easy to interpret.
+  \item A neural network, either a simple feedforward network on the calculated features or something that reads the raw sequence directly (like a 1D CNN). I'm not sure the dataset is big enough for a neural network to pay off, but I'd like to try it and see.
+\end{itemize}
+I'd compare the models on held-out test data, looking at both performance and interpretability.
+
+\section*{Questions for you}
+
+\begin{enumerate}
+  \item Is this a reasonable scope for the final project?
+  \item Does comparing tree-based models with a neural network seem like a good plan, or would you focus it differently?
+\end{enumerate}
+
+Thanks,\\
+Jeren
+
+\end{document}
