@@ -1,3 +1,5 @@
+#CLAUDE>> Lines tagged "#CLAUDE>>" were written by Claude (an AI); lines tagged
+#CLAUDE>> "#DAN>>" were written by Dan. These are learning suggestions only.
 # For this assignment, I choose to work with thw Abalone data. 
 # The general plan is to first study and understand the data I'm working with, 
 # do neccessary cleaning and modifications. 
@@ -21,6 +23,9 @@ columns = [
     "shell_weight", "rings",
 ]
 
+#CLAUDE>> ISSUE: This path only works if the working directory is the repo root. Run from inside
+#CLAUDE>> ISSUE: Unit05_RegressionEtc, where the script and the data live, and it stops here. A bare
+#CLAUDE>> ISSUE: `'AbaloneData.csv'` works from the script's own folder. Same in Caret.py.
 data=pd.read_csv('Unit05_RegressionEtc/AbaloneData.csv', header=0, names=columns)
 print(data['sex'].unique())
 print("dtypes:", data.dtypes)
@@ -34,6 +39,8 @@ print("dtypes:", data.dtypes)
 # fist, let's get a good undertanding what this data looks like
 print('type:', type(data))
 print('rows, columns:', data.shape)
+#CLAUDE>> NOTE: `data.info` and `data.head` without parentheses print the method object, not the
+#CLAUDE>> NOTE: table. `data.info()` and `data.head()` are what you meant.
 print('info:', data.info)
 print('column names:', data.columns.tolist())
 print('missing values per colunm:')
@@ -48,6 +55,9 @@ print("dtypes:", data.dtypes)
 # let's plot  histograms
 
 
+#CLAUDE>> ISSUE: `cols_info = [data.count]` is a list holding a method, so `plt.hist` raises a
+#CLAUDE>> ISSUE: TypeError and the script stops before any model is fit. `hist_of_columns` below is
+#CLAUDE>> ISSUE: never called, and `hist_each_column` lower down does the job on its own.
 cols_info=[data.count]
 plt.hist(cols_info)
 
@@ -106,6 +116,10 @@ print(y_val.head())
 print(X_val['shell_weight'].shape)
 
 
+#CLAUDE>> THINK: `max_depth=2` caps this tree at four leaves, far smaller than either sklearn's or
+#CLAUDE>> THINK: rpart's defaults would grow. It is a legitimate choice, but then it is a pruned tree
+#CLAUDE>> THINK: rather than a 'default' one, as your own labels below say. What does the cv rmse
+#CLAUDE>> THINK: (2.59) do if you drop `max_depth` and keep the other three settings?
 mytree=tree.DecisionTreeRegressor(max_depth=2,min_samples_split=20,
                                   min_samples_leaf=7,ccp_alpha=0.01,random_state=101)
 
@@ -146,6 +160,9 @@ rmse_full = np.sqrt(mean_squared_error(y_val, tree_full.predict(X_val)))
 
 
 from sklearn.model_selection import cross_val_score, KFold
+#DAN>> Most people consider it neater to have all your imports together at the
+#DAN>> top of your script. That way people know right from the beginning what 
+#DAN>> they need to install.
 
 kf = KFold(n_splits=5, shuffle=True, random_state=42)
 
@@ -165,6 +182,8 @@ print("full tree rmse in-sample-error:", rmse_full)
 #full tree CV rmse: 3.058829379409535
 #full tree rmse in-sample-error: 0.0
 
+#CLAUDE>> GOOD: All three answers follow from your own numbers: 2.56 to 2.59 for your tree, 0 to
+#CLAUDE>> GOOD: 3.06 for the full one, and the right word for the second gap.
 # is the out-of-sample rmse higher or lower than the within-sample rmse for each model? 
 #       For pruned tree(my_tree), the in-sample and the out-of-sample errors are pretty close to each other,
 #      where for the full tree in sample error is 0.0 and the out of sample error is higher than the pruned tree.
@@ -184,6 +203,10 @@ print("full tree rmse in-sample-error:", rmse_full)
 
 # Bagging
 from sklearn.ensemble import BaggingRegressor
+#CLAUDE>> NOTE: `oob_score=True` is computed but never printed, and `m_bag.oob_score_` is an R2, not
+#CLAUDE>> NOTE: the oob rmse the spec asked for: `np.sqrt(mean_squared_error(y_val,
+#CLAUDE>> NOTE: m_bag.oob_prediction_))`. Neither ensemble here has a `random_state`, so the numbers
+#CLAUDE>> NOTE: in your comments will move a little on every run.
 m_bag= BaggingRegressor(estimator=tree.DecisionTreeRegressor(), n_estimators=500,
                             oob_score=True)
 
@@ -192,6 +215,10 @@ m_bag.fit(X_val,y_val)
 
 #RF
 from sklearn.ensemble import RandomForestRegressor
+#CLAUDE>> GOOD: `max_features=1/3` is the point the spec was after: sklearn's regression default is
+#CLAUDE>> GOOD: 1.0, i.e. every predictor at every split, which is bagging, not a random forest. Your
+#CLAUDE>> GOOD: check at `estimators_[0].max_features_` confirms it took. The spec also asked why the
+#CLAUDE>> GOOD: classification default (sqrt) differs; a sentence here would finish the thought.
 m_rf=RandomForestRegressor(n_estimators=1000, max_features=1/3)
 m_rf.fit(X_val,y_val)
 
@@ -235,6 +262,9 @@ print('m_lin cross-validation:', cv_rmse(m_lin))
 # #my tree CV rmse: 2.587337228445744
 
 
+#CLAUDE>> THINK: Honest paragraph, and the second reading is closer: lm at 2.26 against rf at 2.15 is
+#CLAUDE>> THINK: a gap of 0.1. Is that bigger than the fold-to-fold spread? `cv_rmse` returns only the
+#CLAUDE>> THINK: mean; `scores.std()` would tell you, and that question is what part 2 is about.
 # compared to bagging and RF, linear regression performed a little worse but it also performed better than pruned tree.
 # It does not "win" but doesnt lose drasticly either. I guess it suggest that there is a linear relationship in this data and predictors.
 # but stating it like this also doesn't feels right to me either, since I know the abolone data. 
@@ -248,6 +278,8 @@ rf_pred=m_rf.predict(X_test)
 rf_r2 = r2_score(y_test, rf_pred)
 rf_rmse = np.sqrt(mean_squared_error(y_test, rf_pred))
 
+#CLAUDE>> THINK: The spec asked for a comment here on whether the test rmse agrees with the cv rmse
+#CLAUDE>> THINK: (2.15). One sentence next to the printed number.
 print("RF test rmes:", rf_rmse)
 print("RF test r2", rf_r2)
 
