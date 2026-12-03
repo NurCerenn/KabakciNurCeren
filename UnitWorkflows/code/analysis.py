@@ -1,3 +1,5 @@
+#CLAUDE>> Lines tagged "#CLAUDE>>" were written by Claude (an AI); lines tagged
+#CLAUDE>> "#DAN>>" were written by Dan. These are learning suggestions only.
 import os
 import pickle
 import pandas as pd
@@ -28,6 +30,7 @@ model = LogisticRegression(max_iter=1000)
 model.fit(X_train, y_train)
 
 # Accuracy on the hidden 20%:
+#CLAUDE>> GOOD: rounding here, in the code, means the paper gets a print-ready number.
 accuracy_percent = round(100 * model.score(X_test, y_test), 1)
 n_patients = len(df)
 percent_positive = round(100 * y.mean(), 1)   
@@ -50,6 +53,8 @@ with open(os.path.join(results_folder, "results.pkl"), "wb") as f:
     pickle.dump(results, f)
 
 # Save the SAME numbers as LaTeX macros (.tex)
+#CLAUDE>> GOOD: opening with "w" starts the file fresh on every run. Appending would define each macro
+#CLAUDE>> twice on the second run, and latex would then stop.
 with open(os.path.join(results_folder, "results_macros.tex"), "w") as f:
     f.write("\\newcommand{\\testaccuracy}{" + str(accuracy_percent) + "}\n")
     f.write("\\newcommand{\\npatients}{" + str(n_patients) + "}\n")

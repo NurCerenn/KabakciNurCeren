@@ -1,11 +1,16 @@
+#CLAUDE>> Lines tagged "#CLAUDE>>" were written by Claude (an AI); lines tagged
+#CLAUDE>> "#DAN>>" were written by Dan. These are learning suggestions only.
 import os                # os helps to work with folders and file paths
 import pandas as pd 
 
+#CLAUDE>> GOOD: building every path from this file's own location means the script finds data and
+#CLAUDE>> results no matter where it is started from.
 code_folder=os.path.dirname(os.path.abspath(__file__))
 project_folder = os.path.dirname(code_folder)              
 data_folder = os.path.join(project_folder, "data")
 results_folder = os.path.join(project_folder, "results")
 
+#CLAUDE>> GOOD: results is created when missing. I deleted the folder and ran, and it came back.
 if not os.path.exists(results_folder):
     os.makedirs(results_folder)
 

@@ -1,3 +1,5 @@
+%CLAUDE>> Lines tagged "%CLAUDE>>" were written by Claude (an AI); lines tagged
+%CLAUDE>> "%DAN>>" were written by Dan. These are learning suggestions only.
 \documentclass[11pt]{article}
 
 \usepackage{graphicx} %so this is for the pictures
@@ -8,9 +10,13 @@
 \input{../results/results_macros.tex}
 
 % to refer the labels from SI.tex
+%CLAUDE>> NOTE: the file is SI.tex, with capitals. This compiled on my Linux machine only because TeX
+%CLAUDE>> Live falls back to a case-insensitive search; \externaldocument{SI} is the safe spelling.
 \externaldocument{si}
 
 \title{Predicting Early-Stage Diabetes from Symptoms: A Toy Workflow Example}
+%CLAUDE>> NOTE: the list asks for an affiliation as well. The simplest form is a second line inside
+%CLAUDE>> \author: \author{Nur Ceren Kabakci \\ Department, University of Kansas}.
 \author{Nur Ceren Kabakci}
 \date{\today}
 
@@ -45,6 +51,8 @@ Section~\ref{sec:results}.
 
 \section{Results}
 \label{sec:results}
+%CLAUDE>> GOOD: \testaccuracy comes from the macro file, so this sentence follows the code. After a
+%CLAUDE>> fresh run and compile it printed 92.3.
 I trained on 80\% of patients and tested on the remaining 20\%. The test accuracy was \testaccuracy\%.
 Figure~\ref{fig:coef} shows the fitted coefficients; larger positive values mean that symptom raises the predicted chance of diabetes.
 
