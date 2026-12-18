@@ -120,4 +120,25 @@ def review(ind, bad, preds, y_test, x_test, class_names):
     plt.imshow(x_test[i].reshape(64,64),cmap='gray')
     plt.title(f"says {class_names[pred]}, truth {class_names[y_test[i]]}")
     plt.show
+
+
+# %%
+def extract_features(base, x, batch_size=64):
+    '''Run images through a frozen pretrained base and return its features.
+    
+    x: float array (N, 64, 64, 1) with values 0...1 
+    returns: array (N, 2048), one feature vector per image'''
+
+    import keras
+    feats = []
+    for start in range (0, len(x), batch_size):
+        xb = x[start:start + batch_size]
+        xb = keras.ops.image.resize(xb, (96, 96))
+        xb = keras.ops.convert_to_numpy(xb)
+        xb = np.repeat(xb, 3, axis=-1)
+        xb = 2 * xb -1
+        feats.append(base.predict(xb, verbose=0))
+        if (start//batch_size) % 20 == 0:
+            print(f' features: {start +len(xb)}/{len(xb)}')
+    return np.concatenate(feats)
 # %%

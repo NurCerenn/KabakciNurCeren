@@ -1,0 +1,255 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\graphicspath{{../results/}}
+
+\title{Neural Networks on Medical MNIST:\\
+Dense Networks, CNNs, Optimizers and Transfer Learning}
+\author{Nur Ceren Kabakci\\ Machine Learning in Biology, Unit NNs}
+
+
+\begin{document}
+\maketitle
+
+\section{Data}
+
+I used the Medical MNIST dataset from Kaggle
+(\url{https://www.kaggle.com/datasets/andrewmvd/medical-mnist}).
+It has 58{,}954 grayscale \texttt{.jpeg} images, all $64\times 64$ pixels,
+in six classes, one folder per class: AbdomenCT, BreastMRI, CXR, ChestCT,
+Hand and HeadCT. Five classes have 10{,}000 images each, and BreastMRI has
+8{,}954.
+
+To keep experiments fast on a CPU-only machine I used a random subset of
+2{,}000 images per class (12{,}000 images, seed 101). The images were
+shuffled, pixel values were rescaled from 0--255 to 0--1, and 20\% were held
+out as a test set (``the vault''). That gives 9{,}600 training images and
+2{,}400 test images, with the classes balanced in both. During training,
+\texttt{validation\_split=0.2} used the last 20\% of the training images
+(1{,}920 images) to compare models. The test set was used only after a model
+had been chosen. All models use the same split, so their results are directly
+comparable.
+
+Class labels are the integers 0--5 in sorted folder order (AbdomenCT $=0$,
+BreastMRI $=1$, CXR $=2$, ChestCT $=3$, Hand $=4$, HeadCT $=5$). Every model
+uses sparse categorical cross-entropy as its loss and a softmax output layer
+with 6 units.
+
+\section{Dense models}
+
+Dense networks need each image flattened to a vector of 4{,}096 values.
+All three were trained with RMSprop, 30 epochs and batch size 128. The model
+builder is a single function, so different architectures come from different
+arguments:
+
+\begin{verbatim}
+def build_dense(units=(256, 128), rates=(0.4, 0.3),
+                input_dim=4096, n_classes=6):
+    model = keras.Sequential()
+    model.add(keras.Input(shape=(input_dim,)))
+    for u, r in zip(units, rates):
+        model.add(layers.Dense(units=u, activation="relu"))
+        if r > 0:
+            model.add(layers.Dropout(rate=r))
+    model.add(layers.Dense(units=n_classes, activation="softmax"))
+    model.compile(loss="sparse_categorical_crossentropy",
+                  optimizer=keras.optimizers.RMSprop(),
+                  metrics=["accuracy"])
+    return model
+\end{verbatim}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llrr}
+\toprule
+Model & Architecture & Parameters & Mean val.\ acc., last 5 epochs\\
+\midrule
+Dense 1 & 256--128, dropout 0.4/0.3 & 1{,}082{,}502 & 0.9883\\
+Dense 2 & 256--128, no dropout & 1{,}082{,}502 & 0.9483\\
+Dense 3 & 256--128--64, dropout 0.4/0.3/0.2 & 1{,}090{,}374 & 0.9924\\
+\bottomrule
+\end{tabular}
+\caption{Dense models. Validation accuracy is averaged over the last 5
+epochs because single epochs fluctuate.}
+\end{table}
+
+Dense 1 matched the hand-computed parameter count
+($4096\cdot 256+256$, plus $256\cdot 128+128$, plus $128\cdot 6+6$).
+Validation accuracy fluctuates from epoch to epoch (for example, dips to
+about 0.88 and 0.84 in Dense 1), so I compared models using the mean of the
+last 5 epochs rather than a single epoch. The model without dropout was the
+least accurate and the noisiest, and Dense 3 was the best, so I chose it as
+the best dense model. The difference between Dense 1 and Dense 3 is about
+8 validation images, so those two are close.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\linewidth]{dense_model3_history.pdf}
+\caption{Training history of Dense 3 (loss and accuracy per epoch).}
+\end{figure}
+
+\paragraph{Test set (Dense 3).} 22 errors out of 2{,}400 images, which is
+99.08\% accuracy (0.92\% error). Dense 3 was retrained and saved after its
+first copy was lost, so its validation numbers may differ slightly from
+Table~1.
+
+\subsection{Failures of the dense model}
+
+Many of the 22 errors were hesitant: the top probability was between about
+0.4 and 0.7, and the true class often kept a visible share of the probability
+(for example AbdomenCT 0.311 on an AbdomenCT image that was called ChestCT).
+A few errors were confident, for example Hand predicted as CXR (0.994), as
+AbdomenCT (0.996) and as CXR (0.999). Among the correctly classified images,
+the 0.5th, 2.5th, 25th and 50th percentiles of the top probability were
+0.678, 0.871, 0.994 and 1.000. So the model is usually less sure when it is
+wrong, and most dense errors could be flagged for human review with a
+confidence threshold, although the confident errors would still pass.
+
+%--------------------------------------------------------------------
+\section{Convolutional networks and optimizers}
+
+CNNs keep the $64\times 64\times 1$ image shape. Each convolutional block is
+Conv2D ($3\times 3$, ReLU, same padding), then $2\times 2$ max pooling, then
+dropout. The blocks are followed by Flatten, a dense layer and the softmax
+output. All CNNs were trained with Adam, 15 epochs and batch size 32.
+
+\begin{verbatim}
+def build_cnn(filters=(16, 32), dense_units=64, rates=(0.4, 0.3),
+              input_shape=(64, 64, 1), n_classes=6):
+    model = keras.Sequential()
+    model.add(keras.Input(shape=input_shape))
+    for f, r in zip(filters, rates):
+        model.add(layers.Conv2D(filters=f, kernel_size=(3, 3),
+                                padding="same", activation="relu"))
+        model.add(layers.MaxPooling2D(pool_size=(2, 2)))
+        if r > 0:
+            model.add(layers.Dropout(rate=r))
+    model.add(layers.Flatten())
+    model.add(layers.Dense(units=dense_units, activation="relu"))
+    model.add(layers.Dense(units=n_classes, activation="softmax"))
+    return compile_model(model)
+\end{verbatim}
+
+\begin{table}[H]
+\centering
+\input{../results/cnn_table.tex}
+\caption{CNN validation accuracy.}
+\end{table}
+
+CNN 3 scored highest and has the fewest parameters, so more parameters did
+not mean better results here. The three CNNs are close: the gap between
+CNN 2 and CNN 3 (0.0002) is far less than one validation image. I chose
+CNN 3 because it is the simplest model that matches the others.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\linewidth]{cnn3_history.pdf}
+\caption{Training history of CNN 3.}
+\end{figure}
+
+\paragraph{Did CNNs improve on the dense models?} Yes. Validation accuracy
+went from 0.9924 (Dense 3) to about 0.998--0.999. On the test set, CNN 3 made
+5 errors out of 2{,}400 (99.79\% accuracy, test loss 0.0075), compared with
+22 errors for Dense 3. That is about a 4-fold reduction in error (0.92\% to
+0.21\%), obtained with about a quarter of the parameters (285{,}894 versus
+1{,}090{,}374). A convolutional layer applies the same small filter at every
+position, so it can use local patterns such as edges and textures, which a
+dense layer on a flattened vector cannot.
+
+%--------------------------------------------------------------------
+\section{Optimizers}
+
+I retrained CNN 3 from fresh random weights with four optimizers (15 epochs
+each, batch size 32).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Optimizer & Mean val.\ acc., last 5 epochs & Training time (s)\\
+\midrule
+RMSprop & 0.9989 & 263\\
+RMSprop with momentum 0.7 & 0.9973 & 298\\
+Adam & 0.9982 & 374\\
+Nadam & 0.9982 & 429\\
+\bottomrule
+\end{tabular}
+\caption{Optimizer comparison on CNN 3 (CPU training).}
+\end{table}
+
+\paragraph{Did the choice of optimizer matter?} Hardly. All four finished
+between 0.997 and 0.999 validation accuracy. One validation image is about
+0.0005, so these gaps are about 1 to 3 images. The same architecture trained
+with Adam earlier scored 0.9991, and 0.9982 in this comparison, which shows
+that run-to-run randomness is about as large as the differences between
+optimizers. Plain RMSprop was the fastest and its curves were the smoothest.
+Adam and Nadam each had one dip that recovered at the next epoch. This is
+unlike the CIFAR-10 example from class, where Adam and Nadam were clearly
+better, probably because this problem is easy enough that every optimizer
+succeeds. All training was on a CPU, which explains the long times. The
+history plots are \texttt{opt\_rmsprop\_history.pdf},
+\texttt{opt\_rmsprop\_momentum\_history.pdf}, \texttt{opt\_adam\_history.pdf}
+and \texttt{opt\_nadam\_history.pdf} in \texttt{results/}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\linewidth]{opt_rmsprop_history.pdf}\hfill
+\includegraphics[width=0.65\linewidth]{opt_adam_history.pdf}
+\caption{Training histories of CNN 3 with RMSprop (left) and Adam (right).}
+\end{figure}
+
+%--------------------------------------------------------------------
+
+\section{Transfer learning}
+I used Xception pretrained on ImageNet (\texttt{include\_top=False}, average
+pooling) as a frozen feature extractor. Three adjustments were needed to
+match what Xception expects: the images were resized from $64\times 64$ to
+$96\times 96$ (Xception needs at least $71\times 71$), the single grayscale
+channel was repeated three times, and pixel values were rescaled to the range
+$-1$ to $1$. Because the base is frozen, each image always gives the same
+2{,}048 features, so I computed them once for all images and trained only the
+new classifier on top of the saved features (Dropout 0.2, then a Dense
+softmax layer, $2048\cdot 6+6=12{,}294$ parameters; Adam, 20 epochs, batch
+size 128). This is equivalent to training a head on a frozen base as in the
+class script, but much faster on a CPU.
+
+The final validation accuracy was 0.9969 and the mean over the last 5 epochs
+was 0.9965. On the test set the model scored 99.79\% accuracy with 5 errors
+out of 2{,}400.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\linewidth]{transfer_history.pdf}
+\caption{Training history of the transfer-learning classifier head.}
+\end{figure}
+
+%--------------------------------------------------------------------
+\section{Comparison and room for improvement}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Model & Trained parameters & Test errors (of 2{,}400) & Test accuracy\\
+\midrule
+Dense 3 & 1{,}090{,}374 & 22 & 99.08\%\\
+CNN 3 (Adam) & 285{,}894 & 5 & 99.79\%\\
+Xception features + new head & 12{,}294 & 5 & 99.79\%\\
+\bottomrule
+\end{tabular}
+\caption{Test-set results of the best model of each type.}
+\end{table}
+
+Transfer learning clearly beat the dense network and tied the CNN built from
+scratch; it did not beat it. A plausible reason is that this dataset is easy
+and fairly large (9{,}600 training images), and the six classes look very
+different from one another. Transfer learning helps most when data are
+scarce, and the features it reuses come from everyday color photos, not
+medical scans. With a test set of 2{,}400 images, one image changes accuracy
+by 0.04 percentage points, so the CNN and transfer results are
+indistinguishable.
+
+
+\end{document}

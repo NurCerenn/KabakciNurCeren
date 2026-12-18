@@ -1,0 +1,46 @@
+errors: 2110 of 2400
+Model says: Hand | Reality is: BreastMRI
+ AbdomenCT  0.154
+ BreastMRI  0.169
+ CXR        0.136
+ ChestCT    0.194
+ Hand       0.197
+ HeadCT     0.149
+Model says: ChestCT | Reality is: HeadCT
+ AbdomenCT  0.177
+ BreastMRI  0.148
+ CXR        0.124
+ ChestCT    0.190
+ Hand       0.173
+ HeadCT     0.188
+Model says: HeadCT | Reality is: CXR
+ AbdomenCT  0.178
+ BreastMRI  0.175
+ CXR        0.109
+ ChestCT    0.182
+ Hand       0.159
+ HeadCT     0.198
+...
+ Hand       0.144
+ HeadCT     0.260
+wrong: [0.2  0.19 0.2  ... 0.19 0.21 0.22]
+right, quantiles: [0.17825639 0.18007507 0.19625563 0.20490862]
+
+
+
+cnn1 params: 529542 | mean val_acc last 5: 0.9979
+cnn2 params: 2116870 | mean val_acc last 5: 0.9989
+cnn3 params: 285894 | mean val_acc last 5: 0.9991
+
+
+nadam mean van_acc last 5: 0.9982  | seconds: 429
+rmsprop mean van_acc last 5: 0.9989  | seconds: 263
+adam mean van_acc last 5: 0.9982  | seconds: 374
+rmsprop_momentum mean van_acc last 5: 0.9973  | seconds: 298
+
+
+transfer learning: 
+ loss:0.0143
+ val_accuracy:0.9969
+ val_loss:0.0223
+mean val_acc last 5: 0.9965

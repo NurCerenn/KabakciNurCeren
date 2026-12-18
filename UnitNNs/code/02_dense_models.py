@@ -57,7 +57,7 @@ model3=build_dense(units=(256,128, 64), rates=(0.4, 0.3, 0.2))
 
 # %% model2 and model3 fitting
 history2=model2.fit(x_train, y_train, epochs=30, batch_size=128, validation_split=0.2)
-history3=model2.fit(x_train, y_train, epochs=30, batch_size=128, validation_split=0.2)
+history3=model3.fit(x_train, y_train, epochs=30, batch_size=128, validation_split=0.2)
 
 #%% history
 for h in (history1, history2, history3):
