@@ -1,3 +1,5 @@
+#CLAUDE>> Lines tagged "#CLAUDE>>" were written by Claude (an AI); lines tagged
+#CLAUDE>> "#DAN>>" were written by Dan. These are learning suggestions only.
 # this is shared helper functions for the Medical MNIST NN project
 # %%
 from pathlib import Path
@@ -7,6 +9,8 @@ import matplotlib.pyplot as plt
 
 # %%
 def find_data_dir():
+    #CLAUDE>> GOOD: Building the path from __file__ means the scripts find data/ whatever the working
+    #CLAUDE>> directory is, with a fallback for interactive cells where __file__ does not exist.
     try:
         here = Path(__file__).resolve().parent
     except NameError:
@@ -58,6 +62,8 @@ def load_images(data_dir, max_per_class=2000, img_size=(64,64), seed=101):
 # function for test train split
 def make_train_test(x, y, test_frac=0.2, seed=101):
     '''Suffle, rescale pixels to 0..1, and split into train and test sets.'''
+    #CLAUDE>> GOOD: Shuffling with a fixed seed before splitting makes the train/test split the same on
+    #CLAUDE>> every run, so results from different sessions can be compared.
     rng=np.random.default_rng(seed)
     inds=rng.permutation(len(y))
     x, y=x[inds], y[inds]
@@ -119,5 +125,7 @@ def review(ind, bad, preds, y_test, x_test, class_names):
 
     plt.imshow(x_test[i].reshape(64,64),cmap='gray')
     plt.title(f"says {class_names[pred]}, truth {class_names[y_test[i]]}")
+    #CLAUDE>> ISSUE: `plt.show` needs () to do anything. In a plain script run it also helps to call
+    #CLAUDE>> plt.figure() before imshow, or to savefig each image into results, so all ten are kept.
     plt.show
 # %%

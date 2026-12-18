@@ -1,3 +1,5 @@
+#CLAUDE>> Lines tagged "#CLAUDE>>" were written by Claude (an AI); lines tagged
+#CLAUDE>> "#DAN>>" were written by Dan. These are learning suggestions only.
 #lets look at the data
 #purpose: get a better understanding of the dataset I am working with
 # %%
@@ -16,6 +18,8 @@ from collections import Counter
 from PIL import Image
 import random
 
+#CLAUDE>> ISSUE: This folder exists only on your computer, so on any other machine summarize() stops
+#CLAUDE>> with FileNotFoundError. find_data_dir() from nn_utils returns the same folder portably.
 data_dir=Path(r"C:\Users\nurce\OneDrive\Masaüstü\MLinBio\KabakciNurCeren\UnitNNs\data")
 print("Folder Exists:", data_dir.exists())
 print("Current Working directory:", Path.cwd())
