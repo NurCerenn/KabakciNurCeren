@@ -1,0 +1,216 @@
+notes from the data exploration:
+
+--- replicate 1 summary (the top row is the AMPs) ---
+                    n  length_median  length_min  length_max  pct_K_plus_R  pct_C  pct_E_plus_D
+method                                                                                         
+positive       1039.0           18.0         5.0       148.0         22.61   3.40          3.84
+AMAP           1470.0           36.0        16.0       148.0         11.27   1.36         12.13
+AMPScannerV2   1039.0           18.0         5.0       148.0         11.73   1.25         13.51
+AMPlify        1039.0           18.0         5.0       148.0         13.92   1.63         12.37
+AmpGram        1039.0           18.0         5.0       148.0         11.58   1.35         12.00
+CS-AMPPred     1039.0           74.0        28.0        90.0         13.06   2.66         10.88
+Gabere&Noble   6234.0           18.0         5.0       148.0         11.37   1.31         12.99
+Wang-et-al     8545.0           20.0        11.0       148.0         11.41   1.35         12.34
+Witten&Witten  1039.0           18.0         5.0       148.0         11.70   0.00         13.20
+ampir-mature    750.0           28.0        11.0        39.0         13.11   5.27          7.78
+dbAMP          1028.0           78.0        28.0       100.0         13.49   2.12         11.99
+iAMP-2L        1466.0           78.0        28.0       100.0         12.88   2.66         10.97
+
+
+
+--- external dataset ---
+external AMPs: 3,268   external non-AMPs: 9,777
+external AMPs also used as AMPBenchmark positives: 207
+external AMPs used as AMPBenchmark NEGATIVES (label conflict): 228
+external non-AMPs also in AMPBenchmark negatives: 351
+
+
+
+notes from feature extraction:
+
+AmpGram        rep1  ROC-AUC 0.948  MCC 0.742  (cv 0.942)
+AmpGram        rep2  ROC-AUC 0.951  MCC 0.751  (cv 0.946)
+AmpGram        rep3  ROC-AUC 0.933  MCC 0.750  (cv 0.945)
+AmpGram        rep4  ROC-AUC 0.948  MCC 0.742  (cv 0.947)
+AmpGram        rep5  ROC-AUC 0.947  MCC 0.746  (cv 0.948)
+iAMP-2L        rep1  ROC-AUC 0.994  MCC 0.951  (cv 0.992)
+iAMP-2L        rep2  ROC-AUC 0.995  MCC 0.963  (cv 0.992)
+iAMP-2L        rep3  ROC-AUC 0.994  MCC 0.922  (cv 0.992)
+iAMP-2L        rep4  ROC-AUC 0.994  MCC 0.943  (cv 0.992)
+iAMP-2L        rep5  ROC-AUC 0.994  MCC 0.963  (cv 0.992)
+Witten&Witten  rep1  ROC-AUC 0.955  MCC 0.784  (cv 0.958)
+Witten&Witten  rep2  ROC-AUC 0.960  MCC 0.803  (cv 0.964)
+Witten&Witten  rep3  ROC-AUC 0.971  MCC 0.856  (cv 0.959)
+Witten&Witten  rep4  ROC-AUC 0.966  MCC 0.837  (cv 0.963)
+Witten&Witten  rep5  ROC-AUC 0.966  MCC 0.808  (cv 0.958)
+ampir-mature   rep1  ROC-AUC 0.943  MCC 0.748  (cv 0.929)
+ampir-mature   rep2  ROC-AUC 0.933  MCC 0.690  (cv 0.921)
+ampir-mature   rep3  ROC-AUC 0.937  MCC 0.714  (cv 0.925)
+ampir-mature   rep4  ROC-AUC 0.947  MCC 0.764  (cv 0.918)
+ampir-mature   rep5  ROC-AUC 0.922  MCC 0.700  (cv 0.928)
+
+--- mean +/- sd over the 5 replicates ---
+              roc_auc        pr_auc           mcc        sensitivity        specificity        accuracy       
+                 mean    std   mean    std   mean    std        mean    std        mean    std     mean    std
+method                                                                                                        
+AmpGram         0.945  0.007  0.952  0.008  0.746  0.004       0.851  0.013       0.894  0.010    0.873  0.002
+iAMP-2L         0.994  0.000  0.995  0.001  0.948  0.017       0.975  0.007       0.975  0.011    0.975  0.008
+Witten&Witten   0.964  0.006  0.968  0.005  0.818  0.029       0.898  0.009       0.919  0.026    0.909  0.014
+ampir-mature    0.936  0.010  0.949  0.007  0.723  0.032       0.878  0.026       0.846  0.027    0.865  0.016
+
+
+
+AmpGram        rep1  ROC-AUC 0.945  MCC 0.760  (33 epochs)
+AmpGram        rep2  ROC-AUC 0.944  MCC 0.755  (27 epochs)
+AmpGram        rep3  ROC-AUC 0.925  MCC 0.736  (23 epochs)
+AmpGram        rep4  ROC-AUC 0.941  MCC 0.771  (27 epochs)
+AmpGram        rep5  ROC-AUC 0.941  MCC 0.765  (27 epochs)
+iAMP-2L        rep1  ROC-AUC 0.980  MCC 0.926  (20 epochs)
+iAMP-2L        rep2  ROC-AUC 0.986  MCC 0.942  (48 epochs)
+iAMP-2L        rep3  ROC-AUC 0.982  MCC 0.918  (21 epochs)
+iAMP-2L        rep4  ROC-AUC 0.983  MCC 0.942  (28 epochs)
+iAMP-2L        rep5  ROC-AUC 0.985  MCC 0.947  (33 epochs)
+Witten&Witten  rep1  ROC-AUC 0.948  MCC 0.736  (26 epochs)
+Witten&Witten  rep2  ROC-AUC 0.956  MCC 0.799  (26 epochs)
+Witten&Witten  rep3  ROC-AUC 0.959  MCC 0.818  (22 epochs)
+Witten&Witten  rep4  ROC-AUC 0.962  MCC 0.828  (31 epochs)
+Witten&Witten  rep5  ROC-AUC 0.962  MCC 0.832  (31 epochs)
+ampir-mature   rep1  ROC-AUC 0.928  MCC 0.672  (35 epochs)
+ampir-mature   rep2  ROC-AUC 0.920  MCC 0.676  (36 epochs)
+ampir-mature   rep3  ROC-AUC 0.924  MCC 0.726  (31 epochs)
+ampir-mature   rep4  ROC-AUC 0.930  MCC 0.679  (44 epochs)
+ampir-mature   rep5  ROC-AUC 0.906  MCC 0.606  (59 epochs)
+
+--- neural network, mean +/- sd over the 5 replicates ---
+              roc_auc        pr_auc           mcc        sensitivity        specificity        accuracy       
+                 mean    std   mean    std   mean    std        mean    std        mean    std     mean    std
+method                                                                                                        
+AmpGram         0.939  0.008  0.951  0.009  0.757  0.013       0.858  0.008       0.899  0.013    0.878  0.006
+iAMP-2L         0.983  0.002  0.986  0.002  0.935  0.012       0.959  0.003       0.975  0.009    0.968  0.006
+Witten&Witten   0.957  0.006  0.968  0.004  0.803  0.040       0.885  0.012       0.917  0.030    0.901  0.020
+ampir-mature    0.922  0.009  0.942  0.008  0.672  0.043       0.840  0.024       0.836  0.031    0.838  0.021
+
+
+AmpGram        rep1  ROC-AUC 0.953  MCC 0.795
+AmpGram        rep2  ROC-AUC 0.960  MCC 0.815
+AmpGram        rep3  ROC-AUC 0.948  MCC 0.780
+AmpGram        rep4  ROC-AUC 0.961  MCC 0.801
+AmpGram        rep5  ROC-AUC 0.951  MCC 0.794
+iAMP-2L        rep1  ROC-AUC 0.991  MCC 0.942
+iAMP-2L        rep2  ROC-AUC 0.992  MCC 0.934
+iAMP-2L        rep3  ROC-AUC 0.990  MCC 0.926
+iAMP-2L        rep4  ROC-AUC 0.993  MCC 0.955
+iAMP-2L        rep5  ROC-AUC 0.992  MCC 0.947
+Witten&Witten  rep1  ROC-AUC 0.967  MCC 0.837
+Witten&Witten  rep2  ROC-AUC 0.966  MCC 0.837
+Witten&Witten  rep3  ROC-AUC 0.968  MCC 0.809
+Witten&Witten  rep4  ROC-AUC 0.968  MCC 0.819
+Witten&Witten  rep5  ROC-AUC 0.969  MCC 0.844
+ampir-mature   rep1  ROC-AUC 0.928  MCC 0.706
+ampir-mature   rep2  ROC-AUC 0.927  MCC 0.720
+ampir-mature   rep3  ROC-AUC 0.923  MCC 0.735
+ampir-mature   rep4  ROC-AUC 0.933  MCC 0.723
+ampir-mature   rep5  ROC-AUC 0.927  MCC 0.714
+
+--- ESM-2 + head, mean +/- sd over the 5 replicates ---
+              roc_auc        pr_auc           mcc        sensitivity        specificity        accuracy       
+                 mean    std   mean    std   mean    std        mean    std        mean    std     mean    std
+method                                                                                                        
+AmpGram         0.955  0.006  0.965  0.005  0.797  0.012       0.863  0.006       0.932  0.011    0.898  0.006
+iAMP-2L         0.992  0.001  0.992  0.001  0.941  0.011       0.955  0.007       0.983  0.005    0.971  0.005
+Witten&Witten   0.968  0.001  0.975  0.001  0.829  0.015       0.889  0.014       0.938  0.011    0.914  0.007
+ampir-mature    0.928  0.003  0.942  0.008  0.720  0.011       0.874  0.025       0.846  0.039    0.862  0.005
+
+
+
+Notes from 05_compare:
+
+--- MCC on AmpGram, paired by replicate ---
+      random forest  neural net (features)  neural net (ESM-2)
+rep                                                           
+rep1          0.742                  0.760               0.795
+rep2          0.751                  0.755               0.815
+rep3          0.750                  0.736               0.780
+rep4          0.742                  0.771               0.801
+rep5          0.746                  0.765               0.794
+
+ESM-2 minus random forest, per replicate: [0.054, 0.064, 0.03, 0.059, 0.049]
+mean difference +0.051, sd 0.013, wins in 5 of 5 replicates
+
+
+
+--- failures ---
+129 of 2080 held-out peptides (6.2%) were missed by all three models
+  missed AMPs (false negatives):    84
+  false alarms (false positives):   45
+
+the ten most confident shared mistakes:
+             sequence  label  length  net_charge  mean_probability
+            GRVHRLLRK      0       9       4.089             0.969
+ RKRKSDVDFEAEFELFEDDD      1      20      -4.993             0.045
+ RKRKSDVDFEAEFELFEDDD      1      20      -4.993             0.047
+ RKRKSDVDFEAEFELFEDDD      1      20      -4.993             0.052
+ RKRKSDVDFEAEFELFEDDD      1      20      -4.993             0.059
+ RKRKSDVDFEAEFELFEDDD      1      20      -4.993             0.063
+       VPYPQRDMPIQAFL      1      14      -0.002             0.072
+       VPYPQRDMPIQAFL      1      14      -0.002             0.076
+GGAGHVPEYFVGIGTPISFYG      1      21      -0.911             0.077
+       VPYPQRDMPIQAFL      1      14      -0.002             0.080
+
+done.
+
+
+
+notes from 06_external:
+
+
+unmatched: 4,000 sequences (2,000 AMPs, 2,000 non-AMPs)
+  median length: AMPs 34, non-AMPs 160
+
+length-matched: 1,884 sequences (942 AMPs, 942 non-AMPs)
+  median length: AMPs 70, non-AMPs 70
+
+4,997 distinct external peptides to represent
+
+
+rep1  random forest          unmatched      ROC-AUC 0.849  MCC 0.590
+rep1  random forest          length-matched ROC-AUC 0.729  MCC 0.311
+rep1  neural net (features)  unmatched      ROC-AUC 0.779  MCC 0.422
+rep1  neural net (features)  length-matched ROC-AUC 0.703  MCC 0.393
+rep1  neural net (ESM-2)     unmatched      ROC-AUC 0.916  MCC 0.657
+rep1  neural net (ESM-2)     length-matched ROC-AUC 0.794  MCC 0.478
+rep2  random forest          unmatched      ROC-AUC 0.860  MCC 0.597
+rep2  random forest          length-matched ROC-AUC 0.703  MCC 0.303
+rep2  neural net (features)  unmatched      ROC-AUC 0.624  MCC 0.197
+rep2  neural net (features)  length-matched ROC-AUC 0.697  MCC 0.363
+rep2  neural net (ESM-2)     unmatched      ROC-AUC 0.924  MCC 0.695
+rep2  neural net (ESM-2)     length-matched ROC-AUC 0.810  MCC 0.497
+rep3  random forest          unmatched      ROC-AUC 0.847  MCC 0.578
+rep3  random forest          length-matched ROC-AUC 0.712  MCC 0.293
+rep3  neural net (features)  unmatched      ROC-AUC 0.711  MCC 0.289
+rep3  neural net (features)  length-matched ROC-AUC 0.701  MCC 0.360
+rep3  neural net (ESM-2)     unmatched      ROC-AUC 0.924  MCC 0.700
+rep3  neural net (ESM-2)     length-matched ROC-AUC 0.809  MCC 0.492
+rep4  random forest          unmatched      ROC-AUC 0.833  MCC 0.508
+rep4  random forest          length-matched ROC-AUC 0.714  MCC 0.305
+rep4  neural net (features)  unmatched      ROC-AUC 0.533  MCC 0.133
+rep4  neural net (features)  length-matched ROC-AUC 0.684  MCC 0.340
+rep4  neural net (ESM-2)     unmatched      ROC-AUC 0.925  MCC 0.668
+rep4  neural net (ESM-2)     length-matched ROC-AUC 0.839  MCC 0.521
+rep5  random forest          unmatched      ROC-AUC 0.859  MCC 0.606
+rep5  random forest          length-matched ROC-AUC 0.715  MCC 0.324
+rep5  neural net (features)  unmatched      ROC-AUC 0.833  MCC 0.504
+rep5  neural net (features)  length-matched ROC-AUC 0.727  MCC 0.389
+rep5  neural net (ESM-2)     unmatched      ROC-AUC 0.928  MCC 0.684
+rep5  neural net (ESM-2)     length-matched ROC-AUC 0.842  MCC 0.524
+
+--- external validation, mean +/- sd over 5 replicates ---
+                                     roc_auc        pr_auc           mcc        sensitivity        specificity       
+                                        mean    std   mean    std   mean    std        mean    std        mean    std
+test_set       model                                                                                                 
+length-matched neural net (ESM-2)      0.819  0.021  0.796  0.032  0.502  0.020       0.819  0.030       0.678  0.025
+               neural net (features)   0.703  0.016  0.643  0.022  0.369  0.022       0.855  0.044       0.486  0.078
+               random forest           0.715  0.009  0.700  0.023  0.307  0.011       0.660  0.018       0.647  0.023
+unmatched      neural net (ESM-2)      0.923  0.005  0.929  0.007  0.681  0.018       0.866  0.018       0.813  0.032
+               neural net (features)   0.696  0.120  0.673  0.132  0.309  0.154       0.868  0.020       0.412  0.184
+               random forest           0.850  0.011  0.878  0.007  0.576  0.039       0.777  0.007       0.798  0.046

@@ -1,0 +1,22 @@
+# Generated output: every figure and table can be rebuilt by running the
+# scripts, so there is no reason to track them.
+results/
+
+# The uncompressed FASTA files are large; the .gz copies are committed instead
+# and the loader reads them directly.
+data/*.fasta
+
+# Cached ESM-2 embeddings (step 4) and model files
+results/
+*.joblib
+# cache/ IS tracked on purpose: it holds the ESM-2 embeddings, which take
+# minutes to compute and are identical on every machine. Delete the folder
+# to force a rebuild.
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store

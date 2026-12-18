@@ -1,0 +1,258 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+
+% Figures live in ../results/, written there by the scripts in ../code/
+\graphicspath{{../results/}}
+
+\title{Predicting antimicrobial peptides: what a model learns depends
+       on what you compare them against}
+\author{Nur Ceren Kabakci \\ \small Machine Learning in Biology --- Final Project}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+Antimicrobial peptides (AMPs) are short proteins, usually 10-50 amino acids
+long, that many organisms produce to defend themselves against bacteria. Most
+act physically: they carry a positive charge, bacterial membranes carry a
+negative one, and the peptide is drawn in and disrupts the membrane. Because
+they attack a structure rather than a single molecular target, resistance
+evolves against them more slowly than against conventional antibiotics.
+
+Testing peptides in the laboratory is slow, so the field builds models that
+predict activity from sequence alone. Training such a model requires examples
+of both classes. Positives are available from databases of tested peptides.
+Negatives are the problem: almost nothing has been tested and shown to be
+\emph{inactive}, so researchers take ordinary protein fragments and assume
+they are. Different groups make that assumption differently, and the choice
+turns out to decide the result. This project treats the negative set as an
+experimental variable rather than a footnote.
+
+\section{Data}
+
+I used AMPBenchmark \cite{sidorczuk2022}, which was assembled to study this
+question. It contains 1{,}039 experimentally confirmed AMPs together with
+eleven different negative sets, each reproducing how a published predictor
+chose its own negatives, in five independent replicates.
+
+The eleven sets are not interchangeable (Figure~\ref{fig:lengths}). Median
+negative length ranges from 18 residues, matching the AMPs exactly, to 78.
+One set contains no cysteine at all, against 3.4\% in the AMPs; another caps
+its peptides at 39 residues. One property separates the AMPs from all eleven:
+charge. They are 22.6\% lysine and arginine against 11--14\% in every negative
+set, and 3.8\% glutamate and aspartate against 7.8--13.5\%.
+
+I selected four sets to contrast these problems: \texttt{AmpGram}
+(length-matched, the honest baseline), \texttt{iAMP-2L} (negatives four times
+longer), \texttt{Witten\&Witten} (no cysteine) and \texttt{ampir-mature}
+(negatives truncated at 39 residues).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_length_distributions.pdf}
+  \caption{Peptide length for the AMPs (blue, repeated in every panel) against
+  each of the eleven negative-sampling methods (orange). Six methods match the
+  AMP distribution; \texttt{CS-AMPPred}, \texttt{dbAMP} and \texttt{iAMP-2L}
+  are shifted to far longer sequences, and \texttt{ampir-mature} is truncated.}
+  \label{fig:lengths}
+\end{figure}
+
+\section{Methods}
+
+\paragraph{Features.} I computed 35 numbers per peptide: length and mass, net
+charge at pH 7 and isoelectric point (both from the same Henderson--Hasselbalch
+calculation, so they cannot disagree), hydrophobicity \cite{kyte1982}, the
+hydrophobic moment \cite{eisenberg1984} --- a measure of how one-sided the
+water-avoiding residues are, which is what allows a peptide to sit in a
+membrane --- and the percentage of each of the 20 amino acids. All scales are
+written out explicitly in the code, so any value can be checked by hand.
+
+\paragraph{Models.} Three, in increasing sophistication. A \emph{random
+forest} on the 35 features, chosen because it reports which features it used.
+A small \emph{neural network} on the same features, so that any difference is
+attributable to the learner. And a network on top of frozen \textbf{ESM-2}
+embeddings \cite{lin2023}: a language model trained on 65 million protein
+sequences by masking residues and predicting them, which in the process learns
+which substitutions are tolerated and what shapes proteins adopt. Each peptide
+is passed through it once and summarised as 320 numbers.
+
+\paragraph{Validation.} Stratified 80/20 split with a fixed seed, five-fold
+cross-validation inside the training part, test set scored once. Everything is
+repeated across the five replicates, so each number carries a spread. A
+dataset assembled by a different group was held back entirely for
+Section~\ref{sec:external}.
+
+\section{Results}
+
+\subsection{The negative set decides the score}
+
+\begin{table}[htbp]
+  \centering
+  \caption{ROC-AUC on held-out data, mean $\pm$ standard deviation over five
+  replicates. The same models span 0.936 to 0.994 depending only on which
+  negatives they were trained against.}
+  \label{tab:internal}
+  \begin{tabular}{lccc}
+    \toprule
+    Negative set & Random forest & Neural net & ESM-2 \\
+    \midrule
+    \texttt{AmpGram}        & $0.945 \pm 0.007$ & $0.939 \pm 0.008$ & $\mathbf{0.955 \pm 0.006}$ \\
+    \texttt{iAMP-2L}        & $\mathbf{0.994 \pm 0.000}$ & $0.983 \pm 0.002$ & $0.992 \pm 0.001$ \\
+    \texttt{Witten\&Witten} & $0.964 \pm 0.006$ & $0.957 \pm 0.006$ & $\mathbf{0.968 \pm 0.001}$ \\
+    \texttt{ampir-mature}   & $\mathbf{0.936 \pm 0.010}$ & $0.922 \pm 0.009$ & $0.928 \pm 0.003$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:internal} is the central result. A paper reporting 0.994 would
+appear far stronger than one reporting 0.945, having changed nothing but its
+comparison group.
+
+Permutation importance shuffling one feature and measuring how far
+performance falls shows why (Figure~\ref{fig:importance}). Of 35 features,
+\texttt{length} ranks 20th against the length-matched negatives but 2nd
+against \texttt{iAMP-2L}, where net charge simultaneously falls from 1st place
+to 26th with \emph{negative} importance: the model has abandoned chemistry
+entirely. Against \texttt{Witten\&Witten} cysteine content alone dominates,
+and against \texttt{ampir-mature} length is 1st. Four models that would each
+be described as a successful AMP predictor learned four different things, and
+only one learned biology.
+
+Against the honest baseline the top features are net charge, cysteine content
+and hydrophobic moment: cationic, disulfide-stabilised and amphipathic, which
+is the textbook account of how an AMP works. Partial dependence shows a
+threshold rather than a trend predicted probability is flat until net
+charge reaches roughly $+2$, then rises sharply matching the experimental
+literature on the minimum charge required for membrane activity.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig5_rf_importance.pdf}
+  \caption{Permutation importance of the twelve most informative features
+  under each negative set. The same model learns net charge and cysteine
+  against length-matched negatives, but molecular weight and length against
+  \texttt{iAMP-2L}.}
+  \label{fig:importance}
+\end{figure}
+
+\subsection{Transfer learning wins}
+
+ESM-2 is best on the two length-matched conditions and loses on the two
+length-biased ones. All three models are well calibrated among peptides scored near
+0.8, close to 80\% really are AMPs so the output can be read as a
+probability rather than a ranking.
+
+\subsection{What the models get wrong}
+
+6\% of held-out peptides were missed by all three models, in two
+patterns. First, \emph{anionic} AMPs: the worst miss is a genuine AMP with net
+charge $-5.0$, scored 0.05 by every model. Of the 1{,}039 positives, 8.4\% are
+anionic or neutral and do not follow the cationic mechanism the models learned.
+Second, a mislabelled negative: the most confident error, \texttt{GRVHRLLRK}
+at 0.969, is a fragment of buforin~II, a well-known histone-derived AMP that
+appears as a \emph{positive} in the independent dataset below. The model is
+right and the label is wrong.
+
+\subsection{External validation}
+\label{sec:external}
+
+Finally I trained on AMPBenchmark and tested on a dataset built by a different
+group, with every overlapping sequence removed. Because that dataset carries
+the same flaw AMPs of median length 32 against non-AMPs of 160 I
+tested twice, once as it comes and once on a subset with lengths matched so
+that length carries no information.
+
+\begin{table}[htbp]
+  \centering
+  \caption{External validation, ROC-AUC, mean $\pm$ sd over five replicates.
+  The length-matched column is the one to believe.}
+  \label{tab:external}
+  \begin{tabular}{lccc}
+    \toprule
+    Model & Internal & External, unmatched & External, length-matched \\
+    \midrule
+    Random forest        & 0.945 & $0.850 \pm 0.011$ & $0.715 \pm 0.009$ \\
+    Neural net, features & 0.939 & $0.696 \pm 0.120$ & $0.703 \pm 0.016$ \\
+    ESM-2                & 0.955 & $0.923 \pm 0.005$ & $\mathbf{0.819 \pm 0.021}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two conclusions follow (Table~\ref{tab:external}, Figure~\ref{fig:external}).
+Every model drops sharply: the best falls from 0.955 to 0.819, so fixing the
+negative set removes one bias without making a benchmark number transferable.
+And the advantage of transfer learning is an order of magnitude larger out of
+distribution. Judged inside the benchmark, ESM-2 barely justified the extra 
+machinery; judged on new data, it is the only model that holds up.
+
+The feature-based network is also unstable on the unmatched
+external set ($0.696 \pm 0.120$) while steady on the matched one
+($0.703 \pm 0.016$). 
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig11_external.pdf}
+  \caption{Internal held-out performance against external performance on data
+  from a different group, with and without length matching.}
+  \label{fig:external}
+\end{figure}
+
+\section{Limitations}
+
+Negatives are assumed inactive rather than tested, and the buforin fragment
+shows this is not hypothetical. AMP databases contain families of
+near-identical sequences and I did not cluster by sequence identity before
+splitting, so the internal scores may be inflated; the external test is not
+affected. The feature network used a $(64,32)$ architecture and the ESM-2 head
+a $(32,)$, so the comparison of representations is slightly confounded by head
+size. Only the smallest ESM-2 (8M parameters) was used. The external
+length-matched test set is small, about 950 per class, because the external
+data contains few short non-AMPs.
+
+\section{Conclusion}
+
+The strongest determinant of performance in this project was not the model
+but the data it was compared against. The same random forest on the same 35
+features scored 0.936 or 0.994 depending only on how the negative examples had
+been sampled, and the feature importances show that the high-scoring version
+had stopped using chemistry altogether. A reported benchmark figure is
+therefore not comparable across papers unless the negative set is described
+and matched, and a predictor that has only ever been validated on its own
+benchmark has not really been validated at all.
+
+\begin{thebibliography}{9}
+
+\bibitem{sidorczuk2022}
+K.~Sidorczuk, P.~Gagat, F.~Pietluch \emph{et al.}
+\newblock Benchmarks in antimicrobial peptide prediction are biased due to the
+  selection of negative data.
+\newblock \emph{Briefings in Bioinformatics}, 23(5):bbac343, 2022.
+
+\bibitem{lin2023}
+Z.~Lin, H.~Akin, R.~Rao \emph{et al.}
+\newblock Evolutionary-scale prediction of atomic-level protein structure with
+  a language model.
+\newblock \emph{Science}, 379:1123--1130, 2023.
+
+\bibitem{kyte1982}
+J.~Kyte and R.~F. Doolittle.
+\newblock A simple method for displaying the hydropathic character of a protein.
+\newblock \emph{Journal of Molecular Biology}, 157(1):105--132, 1982.
+
+\bibitem{eisenberg1984}
+D.~Eisenberg, R.~M. Weiss and T.~C. Terwilliger.
+\newblock The hydrophobic moment detects periodicity in protein hydrophobicity.
+\newblock \emph{PNAS}, 81(1):140--144, 1984.
+
+\end{thebibliography}
+
+\end{document}
